@@ -22,6 +22,12 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>org.apache.tomcat.embed</groupId>
+            <artifactId>tomcat-embed-core</artifactId>
+            <version>[10.1.58,)</version>
+        </dependency>
+             
         <!-- Web & REST -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
