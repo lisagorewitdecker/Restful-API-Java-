@@ -15,6 +15,7 @@ import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "JWT_SECRET=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
@@ -82,15 +83,19 @@ class ErrorResponseSecurityTest {
     }
 
     @Test
-    void authenticatedRootRequestReturnsNotFoundWithoutRedirecting() throws Exception {
+    void authenticatedRootRequestListsAvailableEndpointsWithoutRedirecting() throws Exception {
         String credentials = Base64.getEncoder()
                 .encodeToString("test-user:test-password".getBytes(StandardCharsets.UTF_8));
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/"))
                 .header("Authorization", "Basic " + credentials)
                 .GET());
 
-        assertEquals(404, response.statusCode());
+        assertEquals(200, response.statusCode());
         assertFalse(response.headers().firstValue("Location").isPresent());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("application/json"));
+        assertTrue(response.body().contains("/api/auth/login"));
+        assertTrue(response.body().contains("/api/products"));
+        assertTrue(response.body().contains("/api/products/{id}"));
     }
 
     private String loginAndGetToken() throws Exception {
