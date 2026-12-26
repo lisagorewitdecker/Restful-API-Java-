@@ -1,8 +1,9 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.ProductRequestDto;
 import com.example.demo.model.Product;
 import com.example.demo.repository.ProductRepository;
-import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,7 +36,8 @@ public class ProductController {
 
     // POST /api/products - Create a new product
     @PostMapping
-    public ResponseEntity<Product> createProduct(@RequestBody Product product) {
+    public ResponseEntity<Product> createProduct(@Valid @RequestBody ProductRequestDto request) {
+        Product product = new Product(request.name(), request.price());
         Product savedProduct = productRepository.save(product);
         URI location = URI.create("/api/products/" + savedProduct.getId());
         return ResponseEntity.created(location).body(savedProduct);
@@ -43,11 +45,13 @@ public class ProductController {
 
     // PUT /api/products/{id} - Update an existing product
     @PutMapping("/{id}")
-    public ResponseEntity<Product> updateProduct(@PathVariable Long id, @RequestBody Product updatedDetails) {
+    public ResponseEntity<Product> updateProduct(
+            @PathVariable Long id,
+            @Valid @RequestBody ProductRequestDto updatedDetails) {
         return productRepository.findById(id)
                 .map(existingProduct -> {
-                    existingProduct.setName(updatedDetails.getName());
-                    existingProduct.setPrice(updatedDetails.getPrice());
+                    existingProduct.setName(updatedDetails.name());
+                    existingProduct.setPrice(updatedDetails.price());
                     Product saved = productRepository.save(existingProduct);
                     return ResponseEntity.ok(saved);
                 })
