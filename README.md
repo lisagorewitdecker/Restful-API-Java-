@@ -5,8 +5,9 @@ A REST API for managing products, built with Java 17, Spring Boot 4.2.1, Spring 
 ## Requirements
 
 - JDK 17 or later
-- Maven 3.9 or later
 - PostgreSQL
+
+Maven does not need to be installed: the included Maven wrapper (`./mvnw`, or `mvnw.cmd` on Windows) downloads the correct Maven version on first use.
 
 Create a PostgreSQL database for the application (the example configuration below uses `products_db`). Hibernate updates the schema at startup.
 
@@ -30,13 +31,20 @@ Spring Security also accepts `SPRING_SECURITY_USER_NAME` and `SPRING_SECURITY_US
 Run the test suite:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 Start the application after configuring the environment variables and creating the database:
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run
+```
+
+Alternatively, build an executable JAR and run it:
+
+```bash
+./mvnw package
+java -jar target/restful-api-java-0.0.1-SNAPSHOT.jar
 ```
 
 The API listens on `http://localhost:8080` by default.
