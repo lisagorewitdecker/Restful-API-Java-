@@ -47,7 +47,7 @@ Alternatively, build an executable JAR and run it:
 java -jar target/restful-api-java-0.0.1-SNAPSHOT.jar
 ```
 
-The API listens on `http://localhost:8080` by default. It has no home page, so opening `http://localhost:8080/` returns `404 Not Found`; use the routes under `/api/products` instead.
+The API listens on `http://localhost:8080` by default. Opening `http://localhost:8080/` redirects to `/api/products`; authenticate when prompted to view the product list.
 
 ## Authentication and CSRF
 
