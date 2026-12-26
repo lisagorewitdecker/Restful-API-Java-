@@ -50,9 +50,26 @@ curl --user "$SPRING_SECURITY_USER_NAME:$SPRING_SECURITY_USER_PASSWORD" \
   http://localhost:8080/api/products
 ```
 
-The application also contains a `JwtService` for generating and validating JWTs using `JWT_SECRET`, but it is not currently connected to an HTTP security filter. Bearer-token authentication is therefore not enabled for API requests.
+Obtain a Bearer token by sending the configured HTTP Basic username and password to the login endpoint:
 
-Spring Security's default CSRF protection is enabled. `POST`, `PUT`, and `DELETE` requests need a valid CSRF token in addition to authentication; HTTP Basic credentials alone are not sufficient. The project does not currently expose a dedicated endpoint for obtaining a CSRF token.
+```bash
+TOKEN="$(jq -n --arg username "$SPRING_SECURITY_USER_NAME" \
+  --arg password "$SPRING_SECURITY_USER_PASSWORD" \
+  '{username: $username, password: $password}' | \
+  curl --fail --silent --show-error \
+    --header 'Content-Type: application/json' \
+    --data-binary @- http://localhost:8080/api/auth/login | jq -r .accessToken)"
+```
+
+The response contains `accessToken`, `tokenType` (`Bearer`), and `expiresIn` (seconds). Include the token in the `Authorization` header on API requests:
+
+```bash
+curl --header "Authorization: Bearer $TOKEN" http://localhost:8080/api/products
+```
+
+The token is signed with `JWT_SECRET`, expires after 10 hours, and is verified against the configured Spring Security user. `POST /api/auth/login` accepts a JSON `username` and `password`; invalid credentials return `401 Unauthorized` and blank credentials return `400 Bad Request`.
+
+Spring Security's default CSRF protection remains enabled. Authenticated requests with a Bearer token do not require a CSRF token; HTTP Basic `POST`, `PUT`, and `DELETE` requests still require one. HTTP Basic remains available for requests such as `GET /api/products`.
 
 ## Product API
 

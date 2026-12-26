@@ -58,6 +58,10 @@ public class JwtService {
         return jwtEncoder.encode(JwtEncoderParameters.from(headers, claims)).getTokenValue();
     }
 
+    public long getExpirationSeconds() {
+        return EXPIRATION_TIME_MS / 1000;
+    }
+
     public String extractUsername(String token) {
         return jwtDecoder.decode(token).getSubject();
     }
