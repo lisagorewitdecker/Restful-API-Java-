@@ -47,16 +47,18 @@ Alternatively, build an executable JAR and run it:
 java -jar target/restful-api-java-0.0.1-SNAPSHOT.jar
 ```
 
-The API listens on `http://localhost:8080` by default. After authentication, opening `http://localhost:8080/` returns a JSON page listing the login and product endpoints.
+The application listens on `http://localhost:8080` by default. Open that address to use the browser login page and product manager. The authenticated API endpoint list is available as JSON at `http://localhost:8080/api`.
 
 ## Authentication and CSRF
 
-All API routes require authentication under Spring Security's default configuration. HTTP Basic authentication can be used, for example:
+The product routes and the endpoint directory require authentication. The login endpoint is public so the browser UI and API clients can obtain a token. HTTP Basic authentication can be used directly, for example:
 
 ```bash
 curl --user "$SPRING_SECURITY_USER_NAME:$SPRING_SECURITY_USER_PASSWORD" \
   http://localhost:8080/api/products
 ```
+
+The browser UI at `/` has a login form and a product manager for listing, creating, editing, and deleting products. Sign in with the configured Spring Security username and password; the page uses a Bearer token for product changes.
 
 Obtain a Bearer token by sending the configured HTTP Basic username and password to the login endpoint:
 

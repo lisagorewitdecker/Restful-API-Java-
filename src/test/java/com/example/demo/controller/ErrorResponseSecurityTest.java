@@ -75,18 +75,36 @@ class ErrorResponseSecurityTest {
     }
 
     @Test
-    void unauthenticatedRootRequestReturnsUnauthorizedWithoutRedirecting() throws Exception {
+    void unauthenticatedRootRequestServesLoginPage() throws Exception {
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/")).GET());
 
-        assertEquals(401, response.statusCode());
+        assertEquals(200, response.statusCode());
         assertFalse(response.headers().firstValue("Location").isPresent());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("").contains("text/html"));
+        assertTrue(response.body().contains("Sign in"));
+        assertTrue(response.body().contains("username"));
     }
 
     @Test
-    void authenticatedRootRequestListsAvailableEndpointsWithoutRedirecting() throws Exception {
+    void frontendAssetsAreAvailableWithoutAuthentication() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/app.js")).GET());
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("/api/auth/login"));
+    }
+
+    @Test
+    void unauthenticatedApiInformationRequiresAuthentication() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/api")).GET());
+
+        assertEquals(401, response.statusCode());
+    }
+
+    @Test
+    void authenticatedApiInformationListsAvailableEndpoints() throws Exception {
         String credentials = Base64.getEncoder()
                 .encodeToString("test-user:test-password".getBytes(StandardCharsets.UTF_8));
-        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/"))
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/api"))
                 .header("Authorization", "Basic " + credentials)
                 .GET());
 

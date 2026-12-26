@@ -10,7 +10,7 @@ import java.util.Map;
 @RestController
 public class RootController {
 
-    @GetMapping("/")
+    @GetMapping("/api")
     public Map<String, Object> apiInformation() {
         Map<String, Object> page = new LinkedHashMap<>();
         page.put("name", "Product REST API");
