@@ -17,10 +17,13 @@ import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.net.ConnectException;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
@@ -72,6 +75,106 @@ class ProductControllerTest {
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/products/404"))
                 .andExpect(MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
+    void listsProductsAsJson() throws Exception {
+        when(productRepository.findAll()).thenReturn(List.of(new Product("Widget", 12.5)));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/products"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$[0].name").value("Widget"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$[0].price").value(12.5));
+    }
+
+    @Test
+    void returnsExistingProduct() throws Exception {
+        Product product = new Product("Widget", 12.5);
+        product.setId(123L);
+        when(productRepository.findById(123L)).thenReturn(Optional.of(product));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/products/123"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.id").value(123))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("Widget"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.price").value(12.5));
+    }
+
+    @Test
+    void updatesExistingProduct() throws Exception {
+        Product product = new Product("Old name", 1.0);
+        product.setId(123L);
+        when(productRepository.findById(123L)).thenReturn(Optional.of(product));
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(MockMvcRequestBuilders.put("/api/products/123")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"New name\",\"price\":25.5}"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.id").value(123))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.name").value("New name"))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.price").value(25.5));
+    }
+
+    @Test
+    void returnsNotFoundWhenUpdatingMissingProduct() throws Exception {
+        when(productRepository.findById(404L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(MockMvcRequestBuilders.put("/api/products/404")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Widget\",\"price\":12.5}"))
+                .andExpect(MockMvcResultMatchers.status().isNotFound());
+    }
+
+    @Test
+    void rejectsInvalidProductUpdate() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.put("/api/products/123")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\",\"price\":0}"))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest());
+    }
+
+    @Test
+    void deletesExistingProduct() throws Exception {
+        when(productRepository.existsById(123L)).thenReturn(true);
+
+        mockMvc.perform(MockMvcRequestBuilders.delete("/api/products/123").with(csrf()))
+                .andExpect(MockMvcResultMatchers.status().isNoContent());
+
+        verify(productRepository).deleteById(123L);
+    }
+
+    @Test
+    void returnsNotFoundWhenDeletingMissingProduct() throws Exception {
+        when(productRepository.existsById(404L)).thenReturn(false);
+
+        mockMvc.perform(MockMvcRequestBuilders.delete("/api/products/404").with(csrf()))
+                .andExpect(MockMvcResultMatchers.status().isNotFound());
+
+        verify(productRepository, never()).deleteById(404L);
+    }
+
+    @Test
+    void rejectsProductNameLongerThanOneHundredCharacters() throws Exception {
+        String longName = "a".repeat(101);
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/products")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + longName + "\",\"price\":1.0}"))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest());
+    }
+
+    @Test
+    void rejectsProductWithoutPrice() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/products")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Widget\"}"))
+                .andExpect(MockMvcResultMatchers.status().isBadRequest());
     }
 
     @Test

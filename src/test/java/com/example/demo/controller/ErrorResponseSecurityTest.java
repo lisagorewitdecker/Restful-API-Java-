@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "JWT_SECRET=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
@@ -70,6 +71,26 @@ class ErrorResponseSecurityTest {
         HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/api/products")).GET());
 
         assertEquals(401, response.statusCode());
+    }
+
+    @Test
+    void unauthenticatedRootRequestReturnsUnauthorizedWithoutRedirecting() throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/")).GET());
+
+        assertEquals(401, response.statusCode());
+        assertFalse(response.headers().firstValue("Location").isPresent());
+    }
+
+    @Test
+    void authenticatedRootRequestReturnsNotFoundWithoutRedirecting() throws Exception {
+        String credentials = Base64.getEncoder()
+                .encodeToString("test-user:test-password".getBytes(StandardCharsets.UTF_8));
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri("/"))
+                .header("Authorization", "Basic " + credentials)
+                .GET());
+
+        assertEquals(404, response.statusCode());
+        assertFalse(response.headers().firstValue("Location").isPresent());
     }
 
     private String loginAndGetToken() throws Exception {
