@@ -47,7 +47,7 @@ Alternatively, build an executable JAR and run it:
 java -jar target/restful-api-java-0.0.1-SNAPSHOT.jar
 ```
 
-The API listens on `http://localhost:8080` by default.
+The API listens on `http://localhost:8080` by default. It has no home page, so opening `http://localhost:8080/` returns `404 Not Found`; use the routes under `/api/products` instead.
 
 ## Authentication and CSRF
 
@@ -101,6 +101,8 @@ Names must be non-blank and between 2 and 100 characters. Prices must be at leas
 | `DELETE` | `/api/products/{id}` | `204 No Content`, or `404 Not Found` |
 
 Product representations include `id`, `name`, and `price` fields.
+
+If PostgreSQL cannot be reached, product routes return `503 Service Unavailable` with a JSON problem description after a connection timeout of about 5 seconds. Requests succeed again once the database is back.
 
 ## Project information
 
